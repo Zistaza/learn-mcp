@@ -34,7 +34,7 @@ This bootcamp is the hands-on companion to the book [The AI Agent Factory, Secon
 - **Hands-on preparation for CCDV-F.** This bootcamp is hands-on preparation for **CCDV-F** (Claude Certified Developer: Foundations), and for **PCDV-F** (Panaversity Certified Developer: Foundations), which mirrors it. You don't just read about MCP servers: you build, deploy and test one in Claude, step by step. It practises the exam's MCP, security and evaluation objectives in depth, but not the whole exam: the [CCDV-F skills map](docs/ccdv-f-skills-map.md) shows what it covers and what to study in the book besides. See [Certification and Portfolio Roadmaps](https://agentfactory.panaversity.org/certification-and-portfolio-roadmaps).
 - **Skills you can monetize in the international market.** Building MCP servers and MCP Apps is work clients around the world pay for today. Every step builds toward a client-ready product, and the capstone is a portfolio piece you can show to clients and employers, whether you work as an FDE or build your own startup.
 - **Part of the FDE 2027 Master Plan.** It is one piece of [The FDE 2027 Master Plan](https://agentfactory.panaversity.org/fde-2027-master-plan) covered in the book, which trains Forward Deployed Engineers (FDEs) and the next generation of AI startup founders.
-- **MCP Apps, one of the book's two products.** The book teaches you to build two kinds of products: **MCP Apps** and **AI Workers that improve themselves**. This bootcamp covers **MCP Apps**. Self-improving AI Workers get their own bootcamp, **Build and Sell Self Improving AI Workers: The CCDV-F Bootcamp Part II**, which is under development.
+- **MCP Apps, one of the book's two products.** The book teaches you to build two kinds of products: **MCP Apps** and **AI Workers that improve themselves**. This bootcamp covers **MCP Apps**. Self-improving AI Workers get their own bootcamp, **Build and Sell Self Improving AI Workers: The CCDV-F Bootcamp Part II**, which is under development. Built on one core you own, the two products together make a **[Universal AI Application](https://github.com/panaversity/learn-ai-native-startup/blob/main/docs/universal-ai-application.md)**: a product that works inside Claude, ChatGPT and other AI apps and on its own. This bootcamp builds its MCP Apps face, Part II builds its AI Worker face, and [The AI-Native Founders Academy](https://github.com/panaversity/learn-ai-native-startup) builds both as one startup's product.
 
 ### Coming from the first bootcamp
 
@@ -52,6 +52,20 @@ If you took [Put AI Workers to Work: The CCAO-F Bootcamp](https://github.com/pan
 | Diagnose a failed run | Logs, traces and audit records | 16, 17 |
 | Manage an AI Worker | The tools and data it works through | every step |
 
+## Required entrepreneurial reading
+
+Every Panaversity bootcamp asks you to read **[Sell the work, not the software](https://agentfactory.panaversity.org/from-skills-to-income/sell-the-work-not-the-software/)**, four short pages in *The AI Agent Factory*, before you graduate. It explains AI-native services firms, which do a business service with AI Workers and sell the finished work instead of software. It shows how they are changing whole industries, and how graduates of the three bootcamps can start one: which service to pick, how to price the result, a 90-day plan, a worked example of the numbers and the risks.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagram-maturity-model-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/diagram-maturity-model-light.png">
+  <img src="assets/diagram-maturity-model-light.png" alt="The AI-Native Services Maturity Model as five rising steps, each a business you can run while you build the next. Level 1, AI-assisted professional: one person doing tasks faster (CCAO-F Bootcamp, first half). Level 2, AI-assisted service firm: a team delivering existing services faster (CCAO-F Bootcamp, second half). Level 3, AI-native service firm: Digital FTEs do the work and people check and sign (CCDV-F Part I). Level 4, self-improving service firm: evaluated feedback improves the workers (CCDV-F Part II). Level 5, AI-native services platform: one standard service for many clients and markets (all three bootcamps, plus real clients). Level 3 highlighted: where this bootcamp takes you." width="100%">
+</picture>
+
+The reading's maturity model shows the five stages of an AI-native services firm. The highlighted step is where this bootcamp takes you.
+
+Read it once near the start, to see where this bootcamp can lead, and again before the capstone. The Step 21 capstone's submission checklist asks you to write, in `NOTES.md`, which service you would sell first, to whom, and at what price per result.
+
 ## Your client: Stockroom
 
 Every step in this bootcamp is client work, so every step has a business reason. Your client is **Stockroom**, a fictional startup that sells AI-native back-office software to small distributors and retailers, and it has hired you as its Forward Deployed Engineer. Stockroom's customers are companies, each with its own staff and data, which is why everything you build serves many companies at once and keeps them apart.
@@ -66,6 +80,7 @@ Each step's README opens with **🏬 Stockroom's ask**: what the client needs fr
 | Area | Choice |
 | --- | --- |
 | Language | TypeScript |
+| Schemas and validation | [Zod 4](https://zod.dev/), one schema for every tool input, output and structured result |
 | Development | Claude in a Claude project (threads) in [the Claude app](https://claude.com/download), working on your local clone; the **Code** tab of Claude Desktop as a fallback |
 | Git and GitHub | GitHub Desktop: you review, commit and push, never Claude |
 | Hosting | Cloudflare (Workers) |
@@ -85,6 +100,7 @@ Each step's README opens with **🏬 Stockroom's ask**: what the client needs fr
 
 These choices form one stack, which we call **the Agent Factory Stack**: **TypeScript** as the language, **Cloudflare** as the infrastructure, **Better Auth** for identity, **Neon Postgres** as the system of record, with **pgvector** inside it for search by meaning, and **MCP** as the way AI clients reach your app. Its main advantage is architectural:
 
+- **TypeScript everywhere.** Most of the work is harness engineering, the software that puts a model to work, not model engineering, so the default language is TypeScript from the widget to the database, with Zod checking every piece of data that comes in. Python stays the language of training models, which this bootcamp doesn't do ([why](docs/why-typescript-and-workers.md#most-of-the-work-is-harness-engineering)).
 - **Serverless-first.** Your server is a Cloudflare Worker that runs per request, and Neon runs Postgres the same way. There is no machine to size or keep running.
 - **Inexpensive to start.** Cloudflare's free plan needs no credit card, every step fits Cloudflare's and Neon's free plans, and the user's AI client pays for the model, so you can build and demo for a client before you pay for hosting (see [Costs and cleanup](docs/costs-and-cleanup.md)).
 - **Scales on demand.** The same code serves ten users or ten thousand. The database is the part you plan for, in steps 6 and 7.
@@ -307,6 +323,19 @@ The book teaches the ideas, and these official docs are the reference for the ex
 
 **Better Auth** ([all docs](https://better-auth.com/docs))
 - [MCP plugin](https://better-auth.com/docs/plugins/mcp), [OAuth provider plugin](https://better-auth.com/docs/plugins/oauth-provider), [SSO plugin](https://better-auth.com/docs/plugins/sso) and [organization plugin](https://better-auth.com/docs/plugins/organization)
+
+## The Panaversity programs
+
+Four hands-on programs follow *[The AI Agent Factory](https://agentfactory.panaversity.org/)*, each built in your own GitHub fork. Together they take you from managing AI Workers, to building them, to making them improve, to founding a company on them.
+
+| Program | For | What you learn to do | Prepares for |
+| --- | --- | --- | --- |
+| [Put AI Workers to Work: The CCAO-F Bootcamp](https://github.com/panaversity/learn-ai-at-work) | Anyone, with no AI, coding or GitHub experience | Manage AI Workers: brief them, check their work, and sign before anything leaves the company | PCAO-F, then CCAO-F |
+| **Build and Sell MCP Apps: The CCDV-F Bootcamp Part I** (you are here) | Builders, after PCAO-F | Build multi-tenant remote MCP servers and apps for Claude and ChatGPT | PCDV-F, then CCDV-F |
+| [Build and Sell Self Improving AI Workers: The CCDV-F Bootcamp Part II](https://github.com/panaversity/learn-self-improving-workers) | Builders, after Part I | Build AI Workers that hold a role, improve from feedback and are sold by the work they do | PCDV-F, then CCDV-F |
+| [The AI-Native Founders Academy: Build a Universal AI Application, Become a One-Person Unicorn](https://github.com/panaversity/learn-ai-native-startup) | Founders, alone or as a founding pair; needs no other program first | A structured venture-building academy for the AI Worker economy: take your own startup from idea to a company that runs without you | PCSF-F |
+
+The book's [Practise in a bootcamp](https://agentfactory.panaversity.org/how-to-use-this-book/#practise-in-a-bootcamp) says which one fits you. All four ask you to read [Sell the work, not the software](https://agentfactory.panaversity.org/from-skills-to-income/sell-the-work-not-the-software/).
 
 ## License
 

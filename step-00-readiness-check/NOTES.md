@@ -27,7 +27,7 @@ Wrangler initially encountered a network connection error (ECONNRESET). Retrying
 
 ### Check 1 — Git and GitHub
 
-**Status: Partially completed**
+**Status: Passed (using Git in CMD)**
 
 - Forked the official Panaversity repository into my GitHub account.
 - Cloned my fork to my Windows computer.
@@ -232,7 +232,7 @@ Vendored skill files must not be edited.
 
 | Check | Result |
 |---|---|
-| 1. Git and GitHub | Partially completed |
+| 1. Git and GitHub | Passed |
 | 2. Terminal | Passed |
 | 3. Reading TypeScript | Passed |
 | 4. HTTP and JSON APIs | Passed |

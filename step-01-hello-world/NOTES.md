@@ -4,7 +4,7 @@ Live MCP URL: https://learn-mcp-step-01.zist.workers.dev/mcp
 
 ## Done when
 
-A live `/mcp` URL has two working tools (`greet`, `get_time`) that Claude calls correctly.
+A live /mcp URL has two working tools (greet, get_time) that work correctly with Claude and ChatGPT.
 
 ## What I built
 
@@ -41,8 +41,33 @@ The handler calls my createServer function for every request, so each request ge
 
 ## Client support
 
-- Claude: the custom connector is added and connected, and Claude called both tools. Screenshot: `claude.png`.
-- ChatGPT: the Add option for a custom MCP server is greyed out on my plan, so I could not connect it. I tested with the MCP Inspector instead. No `chatgpt.png`.
+- Claude: The custom connector is added and connected. Claude successfully called both `greet` and `get_time`. Screenshot: `claude.png`.
+- ChatGPT: The custom app is added and connected. ChatGPT successfully called the `greet` tool with the name "Zinat" and returned the exact expected result: `Hello, Zinat! Welcome to Stockroom.` Screenshot: `chatgpt.png`.
+
+## Claude Integration Testing
+
+Connected the deployed Step 01 MCP server to Claude Desktop using a custom connector with no authentication.
+
+Successfully tested both MCP tools:
+
+- `greet`: Called the tool and verified that it returned the expected welcome message.
+- `get_time`: Called the tool and verified that it returned the current time for the requested timezone.
+
+Both Claude integration tests passed successfully.
+
+Screenshot: `claude.png`.
+
+## ChatGPT Integration Testing
+
+Connected the deployed Step 01 MCP server to ChatGPT using a custom app with no authentication.
+
+Successfully tested the `greet` tool with the name "Zinat".
+
+ChatGPT returned:
+
+`Hello, Zinat! Welcome to Stockroom.`
+
+The ChatGPT integration test passed successfully.
 
 ## Known limits
 

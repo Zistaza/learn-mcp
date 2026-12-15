@@ -89,6 +89,12 @@ Only signed-in users can call `/mcp`, every user belongs to a company with a rol
 - **ChatGPT (`chatgpt/chatgpt.png`–`chatgpt3.png`):**
   - Connected `stockroom-step-04-auth` (`https://learn-mcp-step-04.zist.workers.dev/mcp`), created an account on `/login`, and authorized via CIMD (`https://chatgpt.com/oauth/client.json`) for `zist's Company`.
   - Confirmed `list_notes` initially returned 0 notes and `create_note` saved `"Step 04 Test"` (`c54e7c6f-0247-4645-994d-5acd13151565`).
+ 
+## Practice Quiz
+
+Practice: 1 B, 2 C, 3 D, 4 A, 5 B,
+6 C, 7 A, 8 D, 9 C, 10 A, 11 B,
+12 D, 13 C, 14 B, 15 A
 
 ## Reflection
 

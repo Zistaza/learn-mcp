@@ -1,0 +1,487 @@
+import { env as workerEnv } from "cloudflare:workers";
+import { McpServer, type AuthInfo } from "@modelcontextprotocol/server";
+import type { JWTPayload } from "jose";
+import { z } from "zod";
+import {
+  BusinessQuestionSchema,
+  CompareTopicSchema,
+  compareFlatVsNormalizedWithClient,
+  describeCompanySchemaWithClient,
+  runBusinessQuestionWithClient,
+} from "./db/queries.ts";
+import {
+  ListOrdersInputSchema,
+  SalesSummaryInputSchema,
+  CreateOrderInputSchema,
+  listOrdersWithClient,
+  getSalesSummaryWithClient,
+  createOrderWithClient,
+} from "./db/production-tools.ts";
+import { resolveTenantContext } from "./tenant/context.ts";
+import type { TenantContext } from "./tenant/helpers.ts";
+import { withTenantDb } from "./tenant/router.ts";
+import {
+  AuthorizationError,
+  isAdminRole,
+  listMyCompanies,
+  getCompanySettings,
+  updateCompanySettings,
+  UpdateCompanySettingsInputSchema,
+  inviteMember,
+  InviteMemberInputSchema,
+  removeMember,
+  RemoveMemberInputSchema,
+} from "./tenant/company-tools.ts";
+
+export { isAdminRole };
+export type LiveAuthContext = TenantContext;
+
+export async function resolveLiveAuthContext(
+  env: Cloudflare.Env,
+  claims: JWTPayload,
+): Promise<TenantContext | null> {
+  return resolveTenantContext(env.AUTH_DB, env.AUTH_DB, claims);
+}
+
+export function extractAuthContextFromAuthInfo(
+  authInfo?: AuthInfo,
+): TenantContext {
+  const candidate = authInfo?.extra?.authContext as
+    | Partial<TenantContext>
+    | undefined;
+  if (
+    !candidate ||
+    typeof candidate.userId !== "string" ||
+    typeof candidate.orgId !== "string" ||
+    typeof candidate.role !== "string" ||
+    typeof candidate.tier !== "string"
+  ) {
+    throw new Error("Missing verified company tenant context.");
+  }
+  return {
+    userId: candidate.userId,
+    orgId: candidate.orgId,
+    role: candidate.role,
+    tier: candidate.tier,
+    bindingName: candidate.bindingName ?? null,
+  };
+}
+
+function getSettingsKv(env: Cloudflare.Env): KVNamespace | null {
+  return env.SETTINGS_KV && typeof env.SETTINGS_KV === "object"
+    ? env.SETTINGS_KV
+    : null;
+}
+
+function jsonToolResponse(payload: unknown) {
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify(payload, null, 2),
+      },
+    ],
+  };
+}
+
+function formatToolError(err: unknown, contextLabel: string) {
+  if (err instanceof AuthorizationError) {
+    return {
+      isError: true as const,
+      content: [
+        {
+          type: "text" as const,
+          text: JSON.stringify(
+            {
+              error: "Authorization failed",
+              status: err.status,
+              message: err.message,
+              requiredRole: err.requiredRole,
+              yourRole: err.yourRole,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  }
+
+  return {
+    isError: true as const,
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify(
+          {
+            error: contextLabel,
+            message: err instanceof Error ? err.message : String(err),
+          },
+          null,
+          2,
+        ),
+      },
+    ],
+  };
+}
+
+/**
+ * Create a per-request stateless MCP server exposing company-scoped
+ * relational database tools backed by the tenant router (shared RLS or
+ * dedicated enterprise Neon Postgres), plus company management tools.
+ */
+export function createSalesMcpServer(
+  getEnv: () => Cloudflare.Env = () => workerEnv,
+): McpServer {
+  const server = new McpServer({
+    name: "stockroom-sales",
+    version: "1.0.0",
+  });
+
+  // Company management tools
+
+  server.registerTool(
+    "list_my_companies",
+    {
+      title: "List My Companies",
+      description:
+        "List all companies the authenticated user belongs to, with their roles and tiers. To switch to another company, disconnect and reconnect your MCP client.",
+      inputSchema: z.object({}),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async (_args, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      const env = getEnv();
+      const companies = await listMyCompanies(env.AUTH_DB, tenantCtx.userId);
+      return jsonToolResponse({
+        activeOrgId: tenantCtx.orgId,
+        companies,
+        howToSwitch:
+          "No tool can switch a token's company. Disconnect and reconnect your MCP client and pick the target company during sign-in consent.",
+      });
+    },
+  );
+
+  server.registerTool(
+    "get_company_settings",
+    {
+      title: "Get Company Settings",
+      description:
+        "Retrieve the current company's settings (currency, fiscal year start, sales threshold, feature flags).",
+      inputSchema: z.object({}),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async (_args, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      const env = getEnv();
+      const settings = await getCompanySettings(
+        tenantCtx,
+        env,
+        getSettingsKv(env),
+      );
+      return jsonToolResponse(settings);
+    },
+  );
+
+  server.registerTool(
+    "update_company_settings",
+    {
+      title: "Update Company Settings",
+      description:
+        "Update the current company's settings. Requires admin or owner role.",
+      inputSchema: UpdateCompanySettingsInputSchema,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+      },
+    },
+    async (input, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      const env = getEnv();
+      try {
+        const settings = await updateCompanySettings(
+          tenantCtx,
+          env,
+          getSettingsKv(env),
+          input,
+        );
+        return jsonToolResponse(settings);
+      } catch (err) {
+        return formatToolError(err, "Failed to update company settings");
+      }
+    },
+  );
+
+  server.registerTool(
+    "invite_member",
+    {
+      title: "Invite Member",
+      description:
+        "Invite a new member to the current company by email. Requires admin or owner role. Note: This server does not send email; the invited user must sign in with a verified email and accept on /accept-invitation.",
+      inputSchema: InviteMemberInputSchema,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+      },
+    },
+    async (input, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      const env = getEnv();
+      try {
+        const result = await inviteMember(tenantCtx, env.AUTH_DB, input);
+        return jsonToolResponse(result);
+      } catch (err) {
+        return formatToolError(err, "Failed to invite member");
+      }
+    },
+  );
+
+  server.registerTool(
+    "remove_member",
+    {
+      title: "Remove Member",
+      description:
+        "Remove a member from the current company by email. Requires admin or owner role. The removed member loses access on their next request.",
+      inputSchema: RemoveMemberInputSchema,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+      },
+    },
+    async (input, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      const env = getEnv();
+      try {
+        const result = await removeMember(tenantCtx, env.AUTH_DB, input);
+        return jsonToolResponse(result);
+      } catch (err) {
+        return formatToolError(err, "Failed to remove member");
+      }
+    },
+  );
+
+  server.registerTool(
+    "list_company_members",
+    {
+      title: "List Company Members",
+      description:
+        "List users and roles in your current Stockroom company. Requires company owner or admin role.",
+      inputSchema: z.object({}),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async (_args, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      if (!isAdminRole(tenantCtx.role)) {
+        return formatToolError(
+          new AuthorizationError(
+            "Forbidden: owner or admin role is required to list company members.",
+            tenantCtx.role,
+          ),
+          "Authorization failed",
+        );
+      }
+
+      const env = getEnv();
+      const members = await env.AUTH_DB.prepare(
+        `SELECT m.userId, u.name, u.email, m.role, m.createdAt
+         FROM member m
+         JOIN user u ON u.id = m.userId
+         WHERE m.organizationId = ?
+         ORDER BY m.createdAt ASC`,
+      )
+        .bind(tenantCtx.orgId)
+        .all();
+
+      return jsonToolResponse({
+        orgId: tenantCtx.orgId,
+        members: members.results,
+      });
+    },
+  );
+
+  // Business data tools (tier-agnostic: routed through withTenantDb)
+
+  server.registerTool(
+    "describe_schema",
+    {
+      title: "Describe Company Sales Schema",
+      description:
+        "Inspect the normalized 3NF tables and staging flat table, including columns, constraints, copy-on-purpose notes, and live row counts for your signed-in company.",
+      inputSchema: z.object({
+        scope: z
+          .enum(["all", "public", "staging"])
+          .optional()
+          .describe("Which schema tables to inspect (defaults to all)."),
+      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async ({ scope }, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      const env = getEnv();
+      const result = await withTenantDb(tenantCtx, env, (client) =>
+        describeCompanySchemaWithClient(client, tenantCtx.orgId, scope ?? "all"),
+      );
+      return jsonToolResponse(result);
+    },
+  );
+
+  server.registerTool(
+    "answer_business_question",
+    {
+      title: "Answer Sales Business Question",
+      description:
+        "Run a safe, fixed, company-scoped analytical query against the normalized 3NF sales tables in Neon Postgres.",
+      inputSchema: z.object({
+        question: BusinessQuestionSchema.describe(
+          "Named analytical question to answer for your company.",
+        ),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(50)
+          .optional()
+          .describe("Maximum number of rows to return (1-50, defaults to 20)."),
+      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async ({ question, limit }, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      const env = getEnv();
+      const result = await withTenantDb(tenantCtx, env, (client) =>
+        runBusinessQuestionWithClient(
+          client,
+          tenantCtx.orgId,
+          question,
+          limit ?? 20,
+        ),
+      );
+      return jsonToolResponse(result);
+    },
+  );
+
+  server.registerTool(
+    "compare_designs",
+    {
+      title: "Compare Flat vs 3NF Design",
+      description:
+        "Run a side-by-side comparison between staging.flat_sales and the normalized 3NF tables for your company, highlighting update, insertion, deletion, or 1NF anomalies.",
+      inputSchema: z.object({
+        topic: CompareTopicSchema.describe(
+          "Anomaly or normalization topic to compare.",
+        ),
+      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async ({ topic }, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      const env = getEnv();
+      const result = await withTenantDb(tenantCtx, env, (client) =>
+        compareFlatVsNormalizedWithClient(client, tenantCtx.orgId, topic),
+      );
+      return jsonToolResponse(result);
+    },
+  );
+
+  server.registerTool(
+    "list_orders",
+    {
+      title: "List Orders with Pagination",
+      description:
+        "List orders for your company with optional filters (date range, customer, product, status) and cursor-based pagination.",
+      inputSchema: ListOrdersInputSchema,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async (input, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      const env = getEnv();
+      const result = await withTenantDb(tenantCtx, env, (client) =>
+        listOrdersWithClient(client, tenantCtx.orgId, input),
+      );
+      return jsonToolResponse(result);
+    },
+  );
+
+  server.registerTool(
+    "get_sales_summary",
+    {
+      title: "Get Sales Summary",
+      description:
+        "Get aggregated sales totals grouped by month, product, or customer, with optional date filters.",
+      inputSchema: SalesSummaryInputSchema,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async (input, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      const env = getEnv();
+      const result = await withTenantDb(tenantCtx, env, (client) =>
+        getSalesSummaryWithClient(client, tenantCtx.orgId, input),
+      );
+      return jsonToolResponse(result);
+    },
+  );
+
+  server.registerTool(
+    "create_order",
+    {
+      title: "Create New Order",
+      description:
+        "Create a new order with line items in a transaction. Validates customer and products exist, copies current list prices into unit_price_pkr.",
+      inputSchema: CreateOrderInputSchema,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+      },
+    },
+    async (input, ctx) => {
+      const tenantCtx = extractAuthContextFromAuthInfo(ctx.http?.authInfo);
+      const env = getEnv();
+      try {
+        const result = await withTenantDb(tenantCtx, env, (client) =>
+          createOrderWithClient(client, tenantCtx.orgId, tenantCtx.userId, input),
+        );
+        return jsonToolResponse(result);
+      } catch (err) {
+        return formatToolError(err, "Order creation failed");
+      }
+    },
+  );
+
+  return server;
+}

@@ -1,0 +1,14 @@
+
+BETTER_AUTH_SECRET=replace-with-32-plus-char-random-secret
+BETTER_AUTH_URL=http://127.0.0.1:8787
+
+# Local Hyperdrive development connection string.
+# Prefer the NOBYPASSRLS connector role on the Neon dev branch.
+TEST_DATABASE_URL=postgresql://USER:PASSWORD@TEST_HOST/DBNAME?sslmode=require
+
+# Optional: Owner connection string for database migration and test setup.
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
+
+# Optional: Connection string for stockroom_connector role (NOBYPASSRLS) to verify actual RLS enforcement.
+# This role is created by migration 005. Set a password in Neon dashboard, then use:
+# TEST_CONNECTOR_DATABASE_URL=postgresql://stockroom_connector:CONNECTOR_PASSWORD@TEST_HOST/DBNAME?sslmode=require

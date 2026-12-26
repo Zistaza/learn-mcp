@@ -284,7 +284,9 @@ Two more skills are the bootcamp's own, made for these steps. Add them to your C
 - **work-checker** checks a step before you commit it. Code checks the files, `NOTES.md`, secrets, what must never be committed, the bootcamp's stack and tenant-isolation rules and, in your project thread, runs the typecheck, the tests and the architecture check, and calls your deployed `/mcp` URL as a stranger would, to see that it answers and, from step 4, refuses anyone who hasn't signed in; then Claude reviews the step's submission checklist against your files and gives you leads with quotes. It never fixes your work or grades it. In the step's thread: `Use the work-checker skill to check my step 07 before I commit.` ([how it works](docs/work-checker.md))
 - **practice-questions** asks you a step's or a class's practice questions one at a time, gives the verdict only after you answer, explains why, and answers your questions; it also brings in the book's own lesson quizzes and can write new questions. It can also run step 24's Mock A and Mock B as timed 120-minute sittings with no help until the end (or you sit them on paper), but never the book's sample exam. In the chat tab: `Practice questions for step 7.` ([how it works](docs/practice-questions.md))
 
-Practice questions read the book from its website, so in **Settings → Capabilities**, allow network access for code with `agentfactory.panaversity.org` among the allowed domains (or all domains).
+You can also answer without any AI: [the practice pages](https://panaversity.github.io/learn-mcp/practice/) show each step's practice questions, and both mocks, with the case beside its questions.
+
+The practice-questions skill reads the book from its website, so in **Settings → Capabilities**, allow network access for code with `agentfactory.panaversity.org` among the allowed domains (or all domains).
 
 ## Roadmap
 

@@ -284,8 +284,9 @@ function run(set) {
       const q = questions[i];
       const s = shown(q) ? (isRight(q) ? "right" : "missed") : given(q).length ? "answered" : "open";
       const flag = state.flagged[q.n] && !shown(q);
+      const mark = { right: "✓", missed: "✕" }[s] ?? (flag ? "⚑" : "");
       const said = { right: "right", missed: "missed", answered: "answered", open: "not answered" }[s];
-      return `<button data-go="${i}" data-s="${s}" ${i === at ? 'aria-current="true"' : ""} aria-label="Question ${q.n}, ${said}${flag ? ", flagged" : ""}">${q.n}${{ right: " ✓", missed: " ✗" }[s] ?? (flag ? " ⚑" : "")}</button>`;
+      return `<button data-go="${i}" data-s="${s}" ${i === at ? 'aria-current="true"' : ""} aria-label="Question ${q.n}, ${said}${flag ? ", flagged" : ""}">${mark ? `<i aria-hidden="true"><b>${mark}</b></i>` : "<i></i>"}${q.n}</button>`;
     };
     return groups.map((g) => `<div style="--n:${g.items.length}">${groups.length > 1 ? `<small>${g.group ? g.group.title.split(":")[0] : g.items.length > 1 ? "Single questions" : "Single"}</small>` : ""}<span>${g.items.map(button).join("")}</span></div>`).join("");
   }

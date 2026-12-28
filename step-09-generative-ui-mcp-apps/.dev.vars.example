@@ -1,0 +1,21 @@
+BETTER_AUTH_SECRET=replace-with-32-plus-char-random-secret
+BETTER_AUTH_URL=http://127.0.0.1:8787
+
+# Local Hyperdrive development connection string (Neon step-08 branch).
+# Prefer the NOBYPASSRLS connector role on the Neon dev branch.
+TEST_DATABASE_URL=postgresql://USER:PASSWORD@TEST_HOST/DBNAME?sslmode=require
+
+# Owner connection string for database migration, seeding, and test setup (Neon step-08 branch).
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
+
+# Optional: Connection string for stockroom_connector role (NOBYPASSRLS) to verify actual RLS enforcement.
+TEST_CONNECTOR_DATABASE_URL=postgresql://stockroom_connector:CONNECTOR_PASSWORD@TEST_HOST/DBNAME?sslmode=require
+
+# Dedicated enterprise database (optional for enterprise-tier tests & migrate:all).
+DATABASE_URL_HYPERDRIVE_ENTERPRISE_ACME=postgresql://stockroom_connector:CONNECTOR_PASSWORD@ENTERPRISE_HOST/DBNAME?sslmode=require
+DATABASE_URL_HYPERDRIVE_ENTERPRISE_ACME_MIGRATION=postgresql://neondb_owner:OWNER_PASSWORD@ENTERPRISE_HOST/DBNAME?sslmode=require
+
+# Workers AI REST API access for local CLI scripts (`npm run embed` and `npm run eval:retrieval`).
+# Keep this named WORKERS_AI_API_TOKEN (NOT CLOUDFLARE_API_TOKEN, which `cf` reads during deploys).
+CLOUDFLARE_ACCOUNT_ID=your-cloudflare-account-id
+WORKERS_AI_API_TOKEN=your-workers-ai-api-token

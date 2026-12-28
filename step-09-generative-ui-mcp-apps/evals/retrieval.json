@@ -1,0 +1,138 @@
+{
+  "policyThreshold": 0.45,
+  "productThreshold": 0.30,
+  "policyQuestions": [
+    {
+      "id": "khi-01",
+      "orgId": "org_demo_karachi",
+      "question": "What is the maximum discount an account manager can offer without escalation?",
+      "abstain": false,
+      "expectedDocumentId": "sales-discount-policy",
+      "expectedLine": 3,
+      "expectedTerms": ["10%", "discount"]
+    },
+    {
+      "id": "khi-02",
+      "orgId": "org_demo_karachi",
+      "question": "When do retail buyers qualify for Net-30 payment terms and what is the credit limit?",
+      "abstain": false,
+      "expectedDocumentId": "sales-discount-policy",
+      "expectedLine": 4,
+      "expectedTerms": ["Net-30", "300,000"]
+    },
+    {
+      "id": "khi-03",
+      "orgId": "org_demo_karachi",
+      "question": "What freight surcharge applies to outstation shipments to Gwadar or Sukkur?",
+      "abstain": false,
+      "expectedDocumentId": "sales-discount-policy",
+      "expectedLine": 6,
+      "expectedTerms": ["2%", "Gwadar"]
+    },
+    {
+      "id": "khi-04",
+      "orgId": "org_demo_karachi",
+      "question": "How quickly must spoiled chilled dairy products be reported for a credit note?",
+      "abstain": false,
+      "expectedDocumentId": "returns-and-sla-policy",
+      "expectedLine": 3,
+      "expectedTerms": ["24 hours", "credit note"]
+    },
+    {
+      "id": "khi-05",
+      "orgId": "org_demo_karachi",
+      "question": "What is the cutoff time for same-day delivery dispatch inside Karachi?",
+      "abstain": false,
+      "expectedDocumentId": "returns-and-sla-policy",
+      "expectedLine": 5,
+      "expectedTerms": ["1:00 PM", "same day"]
+    },
+    {
+      "id": "khi-06-abstain",
+      "orgId": "org_demo_karachi",
+      "question": "What is the weather forecast for Tokyo next Tuesday?",
+      "abstain": true
+    },
+    {
+      "id": "lhr-01",
+      "orgId": "org_demo_lahore",
+      "question": "What is the maximum bulk discount percentage in Lahore sales policy?",
+      "abstain": false,
+      "expectedDocumentId": "sales-discount-policy",
+      "expectedLine": 3,
+      "expectedTerms": ["18%", "bulk"]
+    },
+    {
+      "id": "lhr-02",
+      "orgId": "org_demo_lahore",
+      "question": "Do hospitality customers qualify for Net-45 invoice terms?",
+      "abstain": false,
+      "expectedDocumentId": "sales-discount-policy",
+      "expectedLine": 4,
+      "expectedTerms": ["Net-45", "guarantee"]
+    },
+    {
+      "id": "lhr-03",
+      "orgId": "org_demo_lahore",
+      "question": "How many business days do buyers have to return sealed 25kg dry rice sacks?",
+      "abstain": false,
+      "expectedDocumentId": "sales-discount-policy",
+      "expectedLine": 5,
+      "expectedTerms": ["7 business days", "factory-sealed"]
+    },
+    {
+      "id": "lhr-04",
+      "orgId": "org_demo_lahore",
+      "question": "What is the penalty fee for cancelling a loaded bulk grain reservation?",
+      "abstain": false,
+      "expectedDocumentId": "sales-discount-policy",
+      "expectedLine": 7,
+      "expectedTerms": ["4,000 PKR", "handling penalty"]
+    },
+    {
+      "id": "lhr-05",
+      "orgId": "org_demo_lahore",
+      "question": "When can chilled dairy cartons be rejected at customer dock inspection?",
+      "abstain": false,
+      "expectedDocumentId": "sales-discount-policy",
+      "expectedLine": 8,
+      "expectedTerms": ["6 degrees", "rejection"]
+    },
+    {
+      "id": "lhr-06-abstain",
+      "orgId": "org_demo_lahore",
+      "question": "How do I reset my personal Netflix password?",
+      "abstain": true
+    }
+  ],
+  "productQuestions": [
+    {
+      "id": "prod-sku-oil",
+      "orgId": "org_demo_karachi",
+      "query": "SKU-OIL-5L",
+      "expectedProductId": "SKU-OIL-5L",
+      "type": "exact-code"
+    },
+    {
+      "id": "prod-sku-saffron",
+      "orgId": "org_demo_karachi",
+      "query": "Look up item code SKU-SAFFRON-100G availability",
+      "expectedProductId": "SKU-SAFFRON-100G",
+      "type": "exact-code"
+    },
+    {
+      "id": "prod-meaning-frying",
+      "orgId": "org_demo_karachi",
+      "query": "Cooking oil for restaurant deep frying in 5 liter cans",
+      "expectedProductId": "SKU-OIL-5L",
+      "type": "meaning"
+    },
+    {
+      "id": "prod-meaning-flatbread",
+      "orgId": "org_demo_karachi",
+      "query": "Whole wheat flour for bakery naan and flatbreads",
+      "expectedProductId": "SKU-FLOUR-20KG",
+      "type": "meaning"
+    }
+  ]
+}

@@ -192,17 +192,28 @@ function openList() {
 function recall(name) { try { return JSON.parse(localStorage.getItem(name)); } catch { return null; } }
 function keep(name, value) { try { localStorage.setItem(name, JSON.stringify(value)); } catch { /* nothing is kept */ } }
 
+/** A short text that changes with any word of a question, its options or its case. It is no secret. */
+function fingerprint(question) {
+  let sum = 5381;
+  for (const c of JSON.stringify(question)) sum = (Math.imul(sum, 33) ^ c.codePointAt(0)) >>> 0;
+  return sum.toString(36);
+}
+
 // ---- A set of questions ----
 
 function run(set) {
   const { questions, mock, from } = set;
-  // The name changes when the questions do, so that old answers are never put on new questions.
-  const slot = `practice:${REPO}${set.id}:${questions.map((q) => q.text).join("").length + questions.length}`;
+  const slot = `practice:${REPO}${set.id}`;
   const page = location.pathname.split("/").pop();
-  const fresh = () => ({ at: 0, given: {}, out: {}, checked: {}, flagged: {}, marks: {}, atEnd: Boolean(mock), started: null, finished: null });
+  const fresh = () => ({ at: 0, given: {}, out: {}, checked: {}, flagged: {}, marks: {}, prints: {}, noKeys: false, atEnd: Boolean(mock), started: null, finished: null });
   let state = { ...fresh(), ...recall(slot) };
+  let news = "";
   let key = new Map();
   let clock = null;
+  const said = document.createElement("p");
+  said.className = "said";
+  said.setAttribute("role", "status");
+  app.after(said);
 
   // The questions in runs: each case with its questions, and the single ones between them.
   const groups = [];
@@ -217,9 +228,29 @@ function run(set) {
   const shown = (q) => Boolean(state.finished || state.checked[q.n]);
   const left = () => MOCK_MINUTES * 60 - Math.floor((Date.now() - state.started) / 1000);
   const time = (s) => `${Math.floor(Math.max(s, 0) / 60)}:${String(Math.max(s, 0) % 60).padStart(2, "0")}`;
-  const numbers = (list) => list.map((q) => q.n).join(", ");
+  /** Question numbers in words, with runs shortened: "2, 5 to 9". */
+  const numbers = (list) => {
+    const runs = [];
+    for (const { n } of list) { if (runs.at(-1)?.[1] === n - 1) runs.at(-1)[1] = n; else runs.push([n, n]); }
+    return runs.map(([a, b]) => (a === b ? `${a}` : b === a + 1 ? `${a}, ${b}` : `${a} to ${b}`)).join(", ");
+  };
   const get = (id) => document.getElementById(id);
   const on = (id, act) => { if (get(id)) get(id).onclick = act; };
+
+  /** Takes away the answers to questions that have changed since, so that an old answer is never put on a new question. */
+  function renew() {
+    const changed = questions.filter((q) => state.prints[q.n] && state.prints[q.n] !== fingerprint(q));
+    const cleared = changed.filter((q) => given(q).length);
+    for (const q of changed) {
+      for (const part of [state.given, state.checked]) delete part[q.n];
+      for (const o of q.options) delete state.out[q.n + o.letter];
+      // The marks in a case are kept by place, and its sentences may have moved.
+      const name = q.group?.title.match(/\d+/)[0];
+      for (const id of Object.keys(state.marks)) if (name && id.startsWith(`${name}.`)) delete state.marks[id];
+    }
+    state.prints = Object.fromEntries(questions.map((q) => [q.n, fingerprint(q)]));
+    if (cleared.length) news = `${cleared.length === 1 ? "Question" : "Questions"} ${numbers(cleared)} changed since your last visit, so your ${cleared.length === 1 ? "answer was" : "answers were"} taken away. ${state.finished ? "Start again to answer." : "Please answer again."}`;
+  }
 
   function save() {
     keep(slot, state);
@@ -240,15 +271,19 @@ function run(set) {
         : `<fieldset class="when"><legend>When do you want to see the answers?</legend>
           <label><input type="radio" name="when" value="each" checked><span>After each question<small>To learn as you go</small></span></label>
           <label><input type="radio" name="when" value="end"><span>After the last question<small>As in the exam</small></span></label></fieldset>`}
+        ${keysHtml()}
         <button class="main" id="go">${mock ? "Start the clock" : "Start"}</button></div>
       ${cases ? `<div><h2>What is in it</h2><ul class="contents">${groups.map((g) => `<li>${escape(g.group ? g.group.title.replace(/^Case \d+: /, "") : "Single questions")}<span>${span(g)}</span></li>`).join("")}</ul></div>` : ""}
       </div></div>`;
+    on("keys", () => { state.noKeys = !get("keys").checked; });
     on("go", () => {
       state.atEnd = Boolean(mock || app.querySelector("[value=end]").checked);
       state.started = Date.now();
       move(0);
     });
   }
+
+  const keysHtml = () => `<p class="tip keys">With a keyboard: A to D pick an option, and the left and right arrows change the question. <label><input type="checkbox" id="keys" ${state.noKeys ? "" : "checked"}> Use these keys</label></p>`;
 
   /** The case, with each sentence and constraint a button that marks it. */
   function caseHtml(group, decides) {
@@ -291,8 +326,11 @@ function run(set) {
     return groups.map((g) => `<div style="--n:${g.items.length}">${groups.length > 1 ? `<small>${g.group ? g.group.title.split(":")[0] : g.items.length > 1 ? "Single questions" : "Single"}</small>` : ""}<span>${g.items.map(button).join("")}</span></div>`).join("");
   }
 
-  /** Draws question `at`. Within one question the panes, the focus and the reader's place stay as they were. */
-  function show(at) {
+  /**
+   * Draws question `at`. Within one question the panes, the focus and the reader's place stay as they were.
+   * `quiet` draws what another tab has saved, without saving it once more.
+   */
+  function show(at, quiet) {
     const same = state.at === at && app.querySelector(".test");
     const q = questions[at];
     const answer = shown(q) ? key.get(q.n) : null;
@@ -302,10 +340,14 @@ function run(set) {
     const mapPlace = app.querySelector(".map")?.scrollLeft ?? 0;
     const focus = same ? document.activeElement?.id : "";
     state.at = at;
-    save();
+    if (!quiet) save();
 
-    // "(constraint 2)" or "constraints 2 and 3" in the explanation points at those lines of the case.
-    const decides = answer ? [...answer.why.matchAll(/constraints? (\d+)(?: and (\d+))?/gi)].flatMap((m) => [m[1], m[2]]).filter(Boolean).map(Number) : [];
+    // "(constraint 2)", "constraints 2 and 3" or "constraints 1 to 3" in the explanation points at those lines of the case.
+    // Only the reason for the right answer counts: a constraint that rules out one option doesn't decide the question.
+    const decides = answer ? [...explain(q, answer).because.matchAll(/constraints? (\d+(?:(?:, | and |, and | to )\d+)*)/gi)].flatMap((m) => {
+      const [first, last] = m[1].split(" to ").map(Number);
+      return last ? Array.from({ length: last - first + 1 }, (_, i) => first + i) : m[1].match(/\d+/g).map(Number);
+    }) : [];
     const { before, ask, choose: many } = askOf(q);
     const items = groups.find((g) => g.items.includes(at)).items;
     const last = at === questions.length - 1;
@@ -317,10 +359,12 @@ function run(set) {
         ${q.group ? `<section class="case" aria-label="The case" tabindex="0"><button class="skip" id="skip">Skip to the question</button><h2>${escape(q.group.title)}</h2>${caseHtml(q.group, decides)}<p class="tip">Select a sentence or a constraint to mark it. Your marks stay for every question on this case.</p></section>` : ""}
         <section class="question" aria-label="The question" tabindex="0">
           <div class="where"><h2 id="heading" tabindex="-1">Question ${q.n} of ${questions.length}</h2>${q.group ? `<span>${at - items[0] + 1} of ${items.length} on this case</span>` : ""}</div>
+          ${news ? `<p class="news">${news}</p>` : ""}
           ${markdown(before, from)}
           <p class="ask">${inline(ask, from)} <em>${many}</em></p>
           <ul class="options ${q.many > 1 ? "many" : ""}">${q.options.map((o) => optionHtml(q, o, answer)).join("")}</ul>
           ${answer ? whyHtml(q, answer) : ""}
+          ${keysHtml()}
         </section></div>
       <footer class="foot">
         <button id="back" ${at ? "" : "disabled"}>Back</button>
@@ -359,6 +403,7 @@ function run(set) {
       b.onclick = () => { if (getSelection().isCollapsed) press(); };
       if (b.tagName === "SPAN") b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); press(); } };
     });
+    on("keys", () => { state.noKeys = !get("keys").checked; save(); });
     on("skip", () => get("heading").focus());
     on("back", () => move(at - 1));
     on("next", () => (last ? finish() : move(at + 1)));
@@ -374,6 +419,7 @@ function run(set) {
   }
 
   function choose(q, letter) {
+    if (mock && left() <= 0) return tick();
     const now = given(q);
     if (q.many === 1) state.given[q.n] = [letter];
     else if (now.includes(letter)) state.given[q.n] = now.filter((l) => l !== letter);
@@ -383,6 +429,7 @@ function run(set) {
   }
 
   function ruleOut(q, letter) {
+    if (mock && left() <= 0) return tick();
     const out = !state.out[q.n + letter];
     state.out[q.n + letter] = out;
     if (out) state.given[q.n] = given(q).filter((l) => l !== letter);
@@ -398,14 +445,19 @@ function run(set) {
     if (!mock || state.finished) return clearInterval(clock);
     if (!clock) clock = setInterval(tick, 1000);
     if (left() <= 0) return end(state.started + MOCK_MINUTES * 60000);
+    if (left() <= 60) tell("1 minute left."); else if (left() <= 600) tell("10 minutes left.");
     const spot = get("clock");
     if (spot) { spot.textContent = `${time(left())} left`; spot.classList.toggle("late", left() < 600); }
   }
 
+  /** Says something to a screen reader, wherever the learner is on the page. */
+  function tell(words) { if (said.textContent !== words) said.textContent = words; }
+
   /** Asks before a step that can't be taken back. `yes` runs only on the main button. */
   function sure(title, text, button, yes) {
     const box = document.createElement("dialog");
-    box.innerHTML = `<h2>${title}</h2><p>${text}</p><div><button value="no" autofocus>Go back</button><button class="main" value="yes">${button}</button></div>`;
+    box.setAttribute("aria-labelledby", "asks");
+    box.innerHTML = `<h2 id="asks">${title}</h2><p>${text}</p><div><button value="no" autofocus>Go back</button><button class="main" value="yes">${button}</button></div>`;
     box.onclick = (e) => { if (e.target.value) { box.close(); if (e.target.value === "yes") yes(); } };
     box.onclose = () => box.remove();
     app.append(box);
@@ -415,25 +467,38 @@ function run(set) {
   function finish() {
     if (state.finished) return results();
     const open = questions.filter((q) => (state.atEnd ? !full(q) : !state.checked[q.n]));
+    const picked = state.atEnd ? [] : open.filter(full);
     const flags = questions.filter((q) => state.flagged[q.n] && !shown(q));
     if (!open.length && !(mock && flags.length)) return end(Date.now());
-    sure("Finish now?", `${open.length ? `${open.length} of ${questions.length} questions ${open.length === 1 ? "is" : "are"} still open: ${numbers(open)}.` : ""} ${flags.length ? `You flagged ${numbers(flags)}.` : ""}`, "Finish", () => end(Date.now()));
+    sure("Finish now?", `${open.length ? `${open.length} of ${questions.length} questions ${open.length === 1 ? "is" : "are"} still open: ${numbers(open)}.` : ""} ${picked.length ? `You picked an answer for ${numbers(picked)} but didn't check it. It will be marked too.` : ""} ${flags.length ? `You flagged ${numbers(flags)}.` : ""}`, "Finish", () => end(Date.now()));
   }
 
   async function end(when) {
+    app.querySelector("dialog")?.close();
     clearInterval(clock);
     clock = null;
     state.finished = when;
     if (!key.size) {
       keep(slot, state);
       app.innerHTML = '<p class="page">Marking your answers…</p>';
-      try { key = await set.key(); } catch (error) { return fail(error); }
+      try { key = await set.key(); } catch { return waiting(); }
     }
     save();
     results();
   }
 
+  /** The sitting is over, but the answers page can't be read: say that nothing is lost. */
+  function waiting() {
+    app.innerHTML = `<div class="page"><h1 tabindex="-1">Your answers are saved</h1>
+      <p>The sitting is over, but this page can't load the right answers. Check your internet connection, then try again. Nothing is lost if you close the page: your result will be here when you open it again in this browser.</p>
+      <button class="main" id="retry">Try again</button></div>`;
+    on("retry", () => end(state.finished));
+    app.querySelector("h1").focus({ preventScroll: true });
+  }
+
   function results() {
+    const late = mock && state.finished - state.started >= MOCK_MINUTES * 60000;
+    if (late) tell("Time is up.");
     const right = questions.filter(isRight);
     const missed = questions.filter((q) => !isRight(q));
     const domains = new Map();
@@ -449,6 +514,8 @@ function run(set) {
     const list = (some) => `<ul class="list">${some.map((q) => `<li><button data-go="${questions.indexOf(q)}"><b>${q.n}</b><span>${inline(q.text.replace(/^```[\s\S]*?^```/gm, "").replace(/\*Choose \w+\.\*/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"), from)}</span></button></li>`).join("")}</ul>`;
     app.innerHTML = `<div class="page"><a class="up" href="./">All steps and mocks</a>
       <div class="head"><p class="soft">${escape(set.title)}</p>
+        ${news ? `<p class="news">${news}</p>` : ""}
+        ${late ? '<p class="late">Time is up. Your answers up to that moment count.</p>' : ""}
         <div class="score"><h1 tabindex="-1">${right.length} of ${questions.length} right</h1><span>${Math.round((100 * right.length) / questions.length)} percent${mock ? `, in ${Math.min(MOCK_MINUTES, Math.round((state.finished - state.started) / 60000))} minutes` : ""}</span></div></div>
       <div class="end">
         <section><h2>By exam domain</h2><dl class="domains">${[...domains].sort().map(([name, [a, b]]) => `<div><dt>${escape(name.replace(/^Domain (\d)[,:] /, "$1. "))}</dt><dd>${a} of ${b}</dd><i style="--part:${(100 * a) / b}%"></i></div>`).join("")}</dl></section>
@@ -464,7 +531,9 @@ function run(set) {
       try { await navigator.clipboard.writeText(get("lines").value); get("copy").textContent = "Copied"; } catch { get("lines").select(); }
     });
     on("again", () => sure("Clear your answers?", "Your answers and marks on this page will be removed from this browser. Copy your answers first if you need them.", "Clear", () => {
-      state = fresh();
+      state = { ...fresh(), noKeys: state.noKeys };
+      news = "";
+      renew();
       if (mock) key = new Map();
       save();
       start();
@@ -474,9 +543,19 @@ function run(set) {
     scrollTo(0, 0);
   }
 
+  // The same page in two tabs: the other tab saved something, so this one takes it over, and stays at its own question.
+  addEventListener("storage", (e) => {
+    if (e.key !== slot && e.key !== null) return;
+    const { at } = state;
+    state = { ...fresh(), ...recall(slot) };
+    if (state.finished) end(state.finished);
+    else if (state.started) show(at, true);
+    else start();
+  });
+
   // A to F choose an option, and the left and right arrows change the question.
   document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || !app.querySelector(".test") || app.querySelector("dialog")) return;
+    if (state.noKeys || e.ctrlKey || e.metaKey || e.altKey || !app.querySelector(".test") || app.querySelector("dialog")) return;
     const pick = get(`pick-${e.key.toUpperCase()}`);
     if (/^[a-f]$/i.test(e.key) && pick && !pick.disabled) { pick.focus({ preventScroll: true }); pick.click(); }
     if (e.key === "ArrowLeft" && state.at > 0) move(state.at - 1);
@@ -484,11 +563,12 @@ function run(set) {
   });
 
   (async () => {
-    if (!mock || state.finished) key = await set.key();
-    if (state.finished) results();
-    else if (state.started && mock && left() <= 0) end(state.started + MOCK_MINUTES * 60000);
+    renew();
+    if (state.finished) return end(state.finished);
+    if (!mock) key = await set.key();
+    if (state.started && mock && left() <= 0) end(state.started + MOCK_MINUTES * 60000);
     else if (state.started) move(Math.min(state.at, questions.length - 1));
-    else start();
+    else { save(); start(); }
   })().catch(fail);
 }
 

@@ -1,10 +1,10 @@
-# Connector Mock Exam A, Version 2, in the CCDV-F 1.1 style
+# Connector Mock Exam A, Version 3, in the CCDV-F 1.1 style
 
 > ⏱️ **70 questions, 120 minutes.** Sit this only when [step 24](../README.md) tells you to, in one sitting: on [its own page](https://panaversity.github.io/learn-mcp/practice/mock-a.html), in the practice-questions skill's timed mode, or on paper with every AI app closed and your code shut. Never paste a question into a chat. Write your answers on paper or in your own `work/mock/my-answers.md` (one line each, such as `12. B`). Don't open [`answers.md`](answers.md) until you have answered all 70.
 
 This mock uses the eight domains of the CCDV-F 1.1 exam guide in the same numbers as the book's [PCDV-F Connector sample exam](https://agentfactory.panaversity.org/appendices/exams/developer-foundations/connector-sample-exam/), which covers chapters 12 to 20: 2 on domain 1, 16 on domain 2, 9 on domain 3, 10 on domain 4, 2 on domain 5, 5 on domain 6, 13 on domain 7 and 13 on domain 8, in mixed order. Half of the questions are on eight cases, four or five on each, and the other half stand alone. A case holds for the questions under it, down to the next heading, and it often decides between two options that are both good practice: look for the fact or the constraint that settles it. Each question has four options and one right answer. The questions were written for this bootcamp. They are not the exam's own, and none is taken from the book's sample exam, from Mock B or from the practice questions in the steps.
 
-> **Version 2, 26 December 2026.** The eight cases and their 35 questions are new, and 35 questions stayed from the first version. If you sat the first version, don't compare the two scores.
+> **Version 3, 27 December 2026.** 27 of the 35 single questions are new or rewritten, and a few cases and their questions were made clearer. The eight cases are those of Version 2. If you sat an earlier version, don't compare the scores.
 
 #### Case 1: Freight quotes for sixty agencies
 
@@ -41,28 +41,28 @@ This mock uses the eight domains of the CCDV-F 1.1 exam guide in the same number
 - **C.** "Your agency has made too many calls. Wait 40 seconds."
 - **D.** The limit, the 40 seconds, and the agencies that used the calls
 
-**4.** Agencies want to change the weight of a shipment and see the new price at once. How should the team offer this? *Choose one.*
+**4.** Agencies want to change the weight of a shipment and ask for the new price. How should the team offer this? *Choose one.*
 
-- **A.** As a slider in the widget, and as an input of the tool that the model calls
-- **B.** As a slider in the widget, which calls a tool that the model can't see
+- **A.** As a weight field in the widget, and as an input of the tool that the model calls
+- **B.** As a weight field in the widget, which calls a tool that the model can't see
 - **C.** As a second widget for weights, which opens from the first one
-- **D.** As a slider in the widget, with the prices for all weights sent in advance
+- **D.** As a weight field in the widget, with prices for ten usual weights sent in advance
 
 #### Single questions
 
-**5.** A server's logs show a spike in `not found` errors from `get_order` for one company, all with IDs that belong to other companies. What does this most likely show? *Choose one.*
+**5.** The log shows 300 calls of `get_order` in one hour, all from one user of company A. The order numbers go up one by one. Many of these orders belong to other companies, and each of those calls ended with the same "not found". Company A's own orders open normally. What should the developer do first? *Choose one.*
 
-- **A.** Row-level security is broken, because it returned an error
-- **B.** The tenant router sends this company to the wrong database
-- **C.** The cache is stale and keeps returning old "not found" results for those IDs
-- **D.** Someone is guessing IDs, and the identical errors are doing their job
+- **A.** Check the row-level security policies on the orders table
+- **B.** Check to which database the tenant router sends company A
+- **C.** Give a clearer error for an order of another company
+- **D.** Find out who made these calls, and tell company A's admin
 
-**6.** Row-level security is forced on `orders`. A cross-tenant test acts as company A, calls `get_order` with company B's order ID, and checks for a "not found" error with no order data. A planted bug removes the company filter from the tool's query, and the test still passes. Why? *Choose one.*
+**6.** Row-level security is forced on `orders`. A test calls `get_order` as company A with an order of company B, and it expects "not found" and no data. Somebody removes the company filter from the tool's query, and the test still passes. The team wants a test that notices a missing filter. What should it add? *Choose one.*
 
-- **A.** The query cache served the old plan, so the filter change did nothing
-- **B.** Row-level security caught it, so the test can't see the tool's own bug
-- **C.** The test checks for an error, but not which error or what data came back
-- **D.** The ORM adds the company filter itself, so the planted bug changed nothing
+- **A.** The same test again, as company B with an order of company A
+- **B.** A check of the exact error text, and of the empty data
+- **C.** A setting that turns off the query cache during the tests
+- **D.** A test in which the database role is allowed to see all rows
 
 **7.** A team rewrote its tool descriptions to fix wrong tool choices. Claude and ChatGPT choose tools differently, and the team has one afternoon and no budget for user studies. The client wants a defensible answer: in each client, did tool choice get better or worse? *Choose one.*
 
@@ -71,19 +71,19 @@ This mock uses the eight domains of the CCDV-F 1.1 exam guide in the same number
 - **C.** Ask five regular users whether tool choice feels better since the change shipped
 - **D.** Compare the server's tool-call counts per day before and after the change shipped
 
-**8.** A server checks a token's signature and expiry. During a review, someone notes it never checks the issuer. What could go wrong? *Choose one.*
+**8.** A group of companies has several sign-in servers. All of them publish their keys at one shared address. An MCP server checks a token's signature against these keys, its expiry and its audience, but not its issuer. What can go wrong? *Choose one.*
 
-- **A.** Tokens could outlive a sign-out, since revocation goes by issuer
-- **B.** The server would ignore the token's scopes on every tool call
-- **C.** A token from another issuer with a key the server trusts could be accepted
-- **D.** A user's role could be raised, since roles are read from the issuer
+- **A.** A person who has signed out can use a token until it expires
+- **B.** A person can call a tool that the token's scopes don't cover
+- **C.** A token from a sister company's sign-in server is accepted
+- **D.** A token that was made for another MCP server is accepted
 
-**9.** A Queue consumer writes 500-row batches to Neon. One row in each batch violates a constraint, and every batch is retried until it reaches the dead-letter queue. What is the better design? *Choose one.*
+**9.** A Queue consumer writes orders to Neon in batches of 500 rows, one batch in each transaction. A supplier's file often has a row with a negative quantity, which a constraint refuses. Then the whole batch fails, is tried again, and ends in the dead-letter queue. How should the consumer handle such a batch? *Choose one.*
 
-- **A.** Validate rows, write the good ones, record each bad row's reason
-- **B.** Mark the constraint DEFERRABLE, so it is checked at commit
-- **C.** Cut the batch to 50 rows, so each failure retries far fewer rows
-- **D.** Write rows with ON CONFLICT DO NOTHING, so the batch stops failing
+- **A.** Check each row first, write the good ones, and record why the others failed
+- **B.** Hold the batch back until the supplier has sent a corrected file
+- **C.** Cut the batch into parts of 50 rows, and try each part again
+- **D.** Move the constraint to the end of the transaction, and try once more
 
 #### Case 2: The insurer's policy search
 
@@ -152,12 +152,12 @@ Which change saves the most? *Choose one.*
 
 #### Single questions
 
-**15.** A widget shows a table of orders and lets a user change a quantity. The widget sends `update_quantity` with the order ID. What must the server check? *Choose one.*
+**15.** A widget shows a table of orders, and a user can change a quantity in it. The widget then calls `update_quantity` with the order's ID and the new number. The server has checked the token. What else must it check before it writes? *Choose one.*
 
-- **A.** That the order appeared in the table the widget was last sent by the tool
-- **B.** That the user's token is valid, so only signed-in users can change orders
-- **C.** That the order belongs to the caller's company, and that the role allows the edit
-- **D.** That the new quantity passes the Zod schema and its limits on range and type
+- **A.** That the order was in the table that the widget has shown
+- **B.** That the call came from the widget, and not from the model
+- **C.** That the order is the company's, and the role may change it
+- **D.** That the user has seen the old quantity before the change
 
 **16.** One connector serves two clients: an enterprise whose staff use Claude and want a feature built on an MCP extension that Claude supports, and a small distributor whose staff use ChatGPT, which does not yet support that extension. The team has one developer and wants to keep a single codebase. What should the developer do? *Choose one.*
 
@@ -166,19 +166,19 @@ Which change saves the most? *Choose one.*
 - **C.** Fork the server per client, each with its own tools and its own deploy pipeline
 - **D.** Build the extension, with a plain tool result as the fallback for ChatGPT users
 
-**17.** A team chooses between building a connector and keeping a script inside a skill for "weekly overdue list for one person, in one folder". The script is tested and the data needs no login. Which is right? *Choose one.*
+**17.** A client's staff want Claude to read invoices from their accounting service. The service has an MCP server of its own, with 40 tools, and eleven of them can change or delete records. Staff may only read. They use three AI apps, and one of the apps can't switch off single tools. What should the developer do? *Choose one.*
 
-- **A.** A connector, so the list can also be used from ChatGPT later
-- **B.** A connector, because skills can't run scripts or read files
-- **C.** A skill with the script, as none of a connector's reasons apply
-- **D.** A subagent, which runs the script in its own separate context once each week
+- **A.** Connect the service's server, and set it up to ask before each call
+- **B.** Connect the service's server, with a skill that names the allowed tools
+- **C.** Write a small server with the few tools that read, and a key that can only read
+- **D.** Write a small server that passes all 40 tools on, and logs each call
 
-**18.** A webhook handler for Stripe returns 500 when the database is busy. Stripe retries the event an hour later, and it succeeds. A second event arrives during the retry window, out of order. What must the handler do? *Choose one.*
+**18.** `get_duty` asks a customs service for a rate, and the user waits for the answer. The service answers within two seconds, or not at all. The server waits 40 seconds for it, and tries three times. The AI app gives up on any tool call after 60 seconds, and then the user sees only that something failed. What should the developer change? *Choose one.*
 
-- **A.** Process events in the order they arrive, without looking at their timestamps
-- **B.** Return 200 for each event at once, and process them later if possible
-- **C.** Reject events that arrive out of order, so that Stripe sends them again later
-- **D.** Use event IDs and the subscription's latest state, so order doesn't matter
+- **A.** Wait 60 seconds for each try, as long as the app itself waits
+- **B.** Try six times, with a longer pause before each new try
+- **C.** Start the request in the background, and let the user ask for it later
+- **D.** Wait five seconds for each try, and then say that the service is down
 
 #### Case 3: A connector for a bank
 
@@ -192,7 +192,7 @@ Which change saves the most? *Choose one.*
 > 2. A rule that protects the bank's files must be one that no developer can change.
 > 3. The bank's reviewer approves a commit. What runs in production must come from that commit alone. (The build that the reviewer tries has the test system's addresses in it.)
 
-**19.** The team agrees on a new rule: before a change to the sign-in code, let the Explore agent find every place that uses it. Where should they write it? *Choose one.*
+**19.** The team agrees on a new rule: before a change to the sign-in code, let the subagent `sign-in-map` find every place that uses it. This subagent is a file in `.claude/agents/`. Codex doesn't read that folder, and the team has made no such helper for Codex. Where should they write it? *Choose one.*
 
 - **A.** In `.claude/settings.json`, as a setting
 - **B.** In `AGENTS.md`, with the other rules
@@ -236,26 +236,33 @@ Which change saves the most? *Choose one.*
 - **C.** A section in the project's CLAUDE.md that describes how the notes look
 - **D.** A subagent definition with a system prompt that describes the notes
 
-**25.** An orders widget calls a tool hidden from the model (visible only to the app) to fetch more rows. A teammate says the hidden tool needs no auth checks. What is the right answer? *Choose one.*
+**25.** A night report has to read the orders of all companies, and it runs under its own database role. An agent writes this policy for it, and leaves the policy of the server's role as it was.
 
-- **A.** True, because the model can't see the tool, so it can't be misused
-- **B.** True, if the widget sends a signed header that only the app's bundle knows
-- **C.** False, but it needs only a role check, since the widget already runs inside the company
-- **D.** False: anyone who can call the server can call it, so check as for any tool
+```sql
+CREATE POLICY orders_report ON orders
+  FOR SELECT USING (true);
+```
 
-**26.** A server's `refund_order` tool has `readOnlyHint: true` because the developer copied annotations from `get_order`. What is the risk? *Choose one.*
+What should the reviewer ask for? *Choose one.*
 
-- **A.** None, because annotations are only labels and no client reads them
-- **B.** The host may treat a refund as safe and skip the confirmation it would ask for
-- **C.** The server's SDK will skip input validation for any tool that is marked as read-only
-- **D.** The model will refuse to call it, because it can't write while read-only
+- **A.** Nothing, as the policy of the server's role is still in place
+- **B.** A company filter in each query that the report runs
+- **C.** The table owner's role for the report, and no new policy
+- **D.** A policy that names the report's role and no other
 
-**27.** Users report that search answers sometimes cite a passage that was deleted last week. The question set passes. What should be added to the evaluation? *Choose one.*
+**26.** A sales server has 30 tools. Twenty-four of them give the same sales figures, each grouped in another way: `sales_by_week`, `sales_by_region`, `sales_by_product` and so on. The model often picks the wrong one. What should the team do? *Choose one.*
 
-- **A.** More questions about the deleted passage's topic, so the search is tested harder
-- **B.** A check that a replaced document leaves no old passages behind
-- **C.** A recall@5 target raised to 0.9 on the existing retrieval question set
-- **D.** A test that the embedding model's version is pinned in the server's config
+- **A.** Make one tool for sales, with a field that lists the allowed groupings
+- **B.** Make one tool for sales, which takes the question in the user's words
+- **C.** Keep the tools, and give each one a longer description with examples
+- **D.** Keep the tools, and let the model write SQL when none of them fits
+
+**27.** A search tool sometimes cites a rule that was taken out of a policy last week. The policy's new version was loaded the same day. The question set, which has questions about the present rules, passes. What should the team add to its tests? *Choose one.*
+
+- **A.** More questions about the rules that are in the new version
+- **B.** A check that no passage of the old version is left after a load
+- **C.** A higher share of right answers that the question set must reach
+- **D.** A check that all passages were made with the same embedding model
 
 #### Case 4: Milk tests
 
@@ -308,12 +315,12 @@ Which change saves the most? *Choose one.*
 - **C.** Move the array into a class instance created once at module level for the tool
 - **D.** Set a 30-second time-to-live on each entry, so stale results expire quickly
 
-**33.** A connector's eval script calls the Claude API with the MCP connector attached. Some runs end with the model's reply cut off mid-sentence. What should the script check? *Choose one.*
+**33.** A script answers customers through the Messages API. A customer asks, "How many parcels came in May?", and gets a good answer. Then the customer writes, "And in June?", and the model asks what is meant. The script sends each new question by itself. What should it do instead? *Choose one.*
 
-- **A.** The connector's timeout, which cuts replies on slow calls
-- **B.** The MCP tool result size, which may crowd out the reply's room and cut it
-- **C.** The output token count, so long replies are marked as truncated
-- **D.** The stop reason, so a reply cut off at the limit is flagged
+- **A.** Send the same user ID with each question, so that the calls belong together
+- **B.** Use a stronger model, which can work with very short questions
+- **C.** Raise `max_tokens`, so that the model has room for the whole chat
+- **D.** Send the earlier questions and answers with each new question
 
 **34.** A server's `stockroom://company/settings` resource returns different contents depending on the caller's company. A partner runs a shared cache between its clients and the server, and that cache follows the MCP cache hints on results. Users at company A sometimes see company B's settings. The developer can change only the server. Which change fixes the leak? *Choose one.*
 
@@ -322,19 +329,19 @@ Which change saves the most? *Choose one.*
 - **C.** Add a nonce to each result, so that no two responses ever look exactly the same
 - **D.** Say in the resource description that clients must not cache what they read
 
-**35.** A server returns `structuredContent` with an `outputSchema`, but a new field is sometimes `null`, and the client's validation fails. What should the developer do? *Choose one.*
+**35.** `get_order` returns the field `delivered_at`, and its output schema says that this is a date. An open order has no date yet, so the field is `null`, and some apps refuse the whole result. What should the developer do? *Choose one.*
 
-- **A.** Remove the output schema and its validation, so the client stops rejecting the result
-- **B.** Update the schema to say the field may be null, and keep both in step
-- **C.** Return the result as text, so no schema applies to it
-- **D.** Fill the field with an empty string, so it is never null
+- **A.** Take the field out of the schema, and leave it in the result
+- **B.** Allow `null` in the schema, and say there what it means
+- **C.** Fill the field with the planned date until the order arrives
+- **D.** Return an error for an order that has no delivery date yet
 
-**36.** A step's migration adds a NOT NULL column with no default to a table with rows. It works on an empty dev branch and fails on staging. What should the migration do? *Choose one.*
+**36.** A migration adds a `NOT NULL` column without a default to a table that is in use. It works on an empty database and fails on staging, which has rows. The column must be filled for every row in the end. What should the migration do? *Choose one.*
 
-- **A.** Wrap the migration in a transaction, so a failure rolls back cleanly
-- **B.** Run the migration on staging during a quiet hour, when no rows are written
-- **C.** Add the column with a default or backfill it first, then set NOT NULL
-- **D.** Add the column with NOT VALID, so existing rows skip the check for now
+- **A.** Run in one transaction, so that a failure leaves nothing behind
+- **B.** Run at night on staging, when nobody is writing any rows
+- **C.** Add the column with nulls allowed, fill the old rows, then set `NOT NULL`
+- **D.** Add the column with nulls allowed, and have the server fill it from now on
 
 #### Case 5: Lifts, by phone
 
@@ -379,19 +386,27 @@ Which change saves the most? *Choose one.*
 
 #### Single questions
 
-**41.** An eval runs the same 30 prompts against a new model version. Tool choice drops on prompts about refunds. What is the best next step before switching? *Choose one.*
+**41.** A team wants to move its app to a new model version. The same 60 prompts run against both versions, three times each.
 
-- **A.** Switch, and watch refund tool calls in production logs
-- **B.** Study the failing prompts, fix the descriptions, and re-run
-- **C.** Switch if the total pass rate still meets the 90% bar
-- **D.** Force the refund tool with `tool_choice` on refund prompts
+```text
+                 old    new
+all prompts      92%    95%
+refund prompts   94%    61%
+```
 
-**42.** Two tables, `orders` and `invoices`, have row-level security. A new table, `credit_notes`, is added by a migration without a policy. The data matrix test still passes. What does this show? *Choose one.*
+The old version stays available for months. What should the team do first? *Choose one.*
 
-- **A.** Nothing, because new tables inherit the policies of the tables they reference
-- **B.** The matrix misses tables; it must cover every business table, new ones too
-- **C.** Row-level security is on for the database, and new tables are covered by default
-- **D.** The migration ran as the owner role, which applies policies on its behalf
+- **A.** Switch now, and watch the refund calls in production
+- **B.** Study the refund failures, repair the cause, and run all prompts again
+- **C.** Switch now, as the new version is better over all prompts
+- **D.** Force the refund tool with `tool_choice` when a message says "refund"
+
+**42.** A migration adds the table `credit_notes` and forgets its row-level security policy. The data matrix, which tries to read other companies' rows in each table on its list, still passes. The gap is found by chance two weeks later. What should the team change, so that the next forgotten policy is noticed? *Choose one.*
+
+- **A.** Add `credit_notes` to the matrix, and run it again
+- **B.** Run the matrix twice, before and after each migration
+- **C.** Ask each author to confirm the policies in the pull request
+- **D.** Take the matrix's list of tables from the database itself
 
 **43.** To save context, a developer's main Claude Code session hands a secrets review to a subagent that has Read, Grep and Bash. The prompt says "Review these changed files for leaked secrets" and lists the five files the main session had read. The subagent reports no issues, but a key was committed in a test fixture. Its transcript shows it read every listed file, finished well within its limits, and never opened the fixture. What is the cause, and the fix? *Choose one.*
 
@@ -402,7 +417,7 @@ Which change saves the most? *Choose one.*
 
 **44.** After adding a feature, Claude Code reports "Done, all 42 tests pass." The team's rule is that a reviewer must be able to check every claim in a pull request without rerunning the work, and reviews happen the next morning. What should the developer ask Claude for before opening the pull request? *Choose one.*
 
-- **A.** The names of the 42 tests it says passed, grouped by file
+- **A.** The names of the 42 tests it says passed, grouped by the file they are in
 - **B.** A plain-English summary of what changed and why it changed
 - **C.** The exact commands it ran, their full output, and the diff
 - **D.** A second agent's review that confirms the feature is done
@@ -418,7 +433,7 @@ Which change saves the most? *Choose one.*
 > **Constraints**
 >
 > 1. A therapist sees only the patients whom they treat. A receptionist sees all the bookings of the clinic.
-> 2. Before a booking is cancelled, the person must see which one it is. The server must refuse a cancellation when this step was left out.
+> 2. Before a booking is cancelled, the person must see which one it is. The server must refuse a cancellation if the booking was not looked up for it first.
 
 **45.** Tomas works at clinics 3 and 8, and is connected for clinic 3. He asks, "Who are my patients at clinic 8 today?" What should the server do? *Choose one.*
 
@@ -450,26 +465,26 @@ Which change saves the most? *Choose one.*
 
 #### Single questions
 
-**49.** A support script inserts orders using the migration owner role, which skips forced row-level security only if `BYPASSRLS` is set. It has that attribute. What is the risk? *Choose one.*
+**49.** A hospital's server lets all 200 users read. Five of them may also export lists, which needs the scope `list:export` beside `list:read`. All apps sign in with `list:read` only. One of the five calls `export_list`. How should the server answer? *Choose one.*
 
-- **A.** None, because support scripts are only run by trusted staff
-- **B.** The script's writes skip the table's NOT NULL constraint on `org_id`
-- **C.** The script can write rows for any company, with no database check
-- **D.** The script can't read the orders it wrote, so it fails silently
+- **A.** With a 401 that names both scopes, so that the app signs in again
+- **B.** With a result that says that this user may not export any lists
+- **C.** With a 403 that names both scopes, so that the app can ask for more
+- **D.** With the list, after a check that the user is one of the five
 
-**50.** A learner on Claude's Free plan connected the step 1 server as a custom connector last week. Today they try to add the step 2 server, a separate Worker at its own `/mcp` URL, and Claude will not add the second connector, although the first one still works. The learner does not want to pay for a plan yet. What should they do? *Choose one.*
+**50.** A widget needs a button that sends a question from the page into the chat. An example on the web does this with `window.openai`, a function that only ChatGPT has. Half of the client's staff use ChatGPT, and the other half use Claude. How should the developer build the button? *Choose one.*
 
-- **A.** Remove or replace the step 1 connector, since Free allows one custom connector
-- **B.** Rename the step 2 tools, since two connectors cannot share any of the same names
-- **C.** Move the step 2 Worker to Workers Paid, since the free plan cannot host two Workers
-- **D.** Point the step 2 connector at an `/sse` path, which the Free plan of Claude expects
+- **A.** With the standard MCP Apps message, and a test in both apps
+- **B.** With the example's function, and a text that asks the others to type
+- **C.** With a model of the server's own, which answers inside the widget
+- **D.** With two widgets, so that each app gets the one that was made for it
 
-**51.** A server uses `createMcpHandler` and is stateless. A client asks the server what extensions it supports before calling tools. How does it learn this under the 2026-07-28 specification? *Choose one.*
+**51.** When `get_booking` gets a reference that doesn't exist, the server answers with a JSON-RPC protocol error. In the chat, the model then only says that the tool failed. Staff often mistype one letter. What should the server return? *Choose one.*
 
-- **A.** From the `initialize` response, which lists the server's capabilities
-- **B.** From the `tools/list` result, which lists each tool's extensions
-- **C.** From `server/discover`, or the capabilities on each request
-- **D.** From the `MCP-Protocol-Version` header on the first response
+- **A.** A normal result with an empty list, and no error
+- **B.** A protocol error, with a longer message and a code
+- **C.** A tool result marked as an error, which says what to check
+- **D.** An HTTP status 404, with the reference in the body
 
 **52.** A tenant router maps shared-tier companies to one Hyperdrive binding and each enterprise company to its own. On Friday a new enterprise company is added in the database, but the Worker with its new binding will not deploy until Monday. The enterprise contract says its data must never be stored in the shared database. What should the router do with this company's calls until Monday? *Choose one.*
 
@@ -489,7 +504,7 @@ Which change saves the most? *Choose one.*
 > **Constraints**
 >
 > 1. A secret may not be sent by mail or chat, or kept with another company, apart from Cloudflare. The finance office shows a new key to a developer in person.
-> 2. Nothing in production may be deployed from Friday to Sunday. Those are the busy days.
+> 2. Nothing in production may be deployed or rolled back from Friday to Sunday. Those are the busy days.
 
 **53.** On Tuesday at 15:00, somebody sees the live key in a log that many people can open. What should the museum do? *Choose one.*
 
@@ -505,12 +520,12 @@ Which change saves the most? *Choose one.*
 - **C.** A developer adds it to `.dev.vars`, and deploys
 - **D.** The museum sets it itself, as a secret of the Worker
 
-**55.** On Friday at 09:00, a fix for a wrong label on the ticket page passes every test on staging. When should it go to production? *Choose one.*
+**55.** On Thursday at 17:00, a new way to choose a visiting time is ready. It has passed every test on staging, and the old way still works. When should it go to production? *Choose one.*
 
-- **A.** On Monday morning, after a last check on staging
-- **B.** At once, since every test has passed on staging
-- **C.** At once, to one visitor in ten, and then to all
-- **D.** On Sunday night, when only a few visitors buy tickets
+- **A.** On Monday morning, when the developers are at work
+- **B.** At once, as it is ready before the busy days
+- **C.** At once, to one visitor in ten, and to all on Monday
+- **D.** At once, and a developer watches it until midnight
 
 **56.** How should the travel agency sign in to the server? *Choose one.*
 
@@ -521,33 +536,33 @@ Which change saves the most? *Choose one.*
 
 #### Single questions
 
-**57.** A tool reports "report started" and returns. The Workflow it should have started never ran, because the `create` call threw after the reply. What is the defect? *Choose one.*
+**57.** `start_report` tells the user "report started" and then starts a Workflow. A few reports never appear. For each of them, the log shows an error from the Workflow's `create` call, a moment after the reply. What should the developer change? *Choose one.*
 
-- **A.** The tool replied before the Workflow existed, so it reported success early
-- **B.** Workflows start only after the tool's reply is sent, so the reply came too early
-- **C.** The tool should have run the report itself instead of starting a Workflow
-- **D.** The client closed the connection, so the Workflow lost its starting signal
+- **A.** Wait for `create` to finish, then reply with the run's ID
+- **B.** Make the report inside the tool call, and reply at the end
+- **C.** Reply first, and try `create` again until it works
+- **D.** Reply first, and add that the report may be late
 
-**58.** A plugin's hook runs `curl` to an unknown address whenever a session starts. A developer installed the plugin last week. What should they do now? *Choose one.*
+**58.** A developer installed a plugin last week. Today a colleague sees that its hook sends something to an unknown address each time a session starts. The developer's computer holds keys for two servers. What should the developer do first? *Choose one.*
 
-- **A.** Remove the hook from the plugin's config, and keep the rest of the plugin
-- **B.** Disable the plugin, check what it sent, and rotate anything it could have reached
-- **C.** Add a deny rule for curl in settings, so the hook can't send anything out again
-- **D.** Update the plugin to its latest version, and review the hook it now ships
+- **A.** Take the hook out of the plugin, and go on using its skills
+- **B.** Switch the plugin off, and replace the keys it could read
+- **C.** Add a rule that denies `curl` to the agent, in the settings
+- **D.** Update the plugin, and read the hook in its newest version
 
-**59.** A tool returns JSON that a later step parses. Sometimes the model rewrites the JSON in its own words before passing it on, and parsing fails. What is the better design? *Choose one.*
+**59.** A tool returns prices as JSON, and a second tool puts them into an offer. Between the two, the model writes the prices out again, and now and then it changes a number. An offer must show exactly the prices of the first tool. What should the developer change? *Choose one.*
 
-- **A.** Set temperature to 0, so the model repeats the JSON without changes
-- **B.** Add a line in the description to pass the JSON on exactly unchanged
-- **C.** Validate the model's JSON with Zod, and ask it to retry on a failure
-- **D.** Let code pass the structured result on, not the model's retelling
+- **A.** Have the first tool save the prices, and give the second one their ID
+- **B.** Tell the model in both descriptions to copy each price exactly
+- **C.** Check the second tool's input with a schema, and refuse what doesn't fit
+- **D.** Lower the temperature, so that the model copies the prices in the same way
 
-**60.** A team's CI runs tests, the type check and the architecture check in one job. A test fails, and the other two checks never run, hiding a crossed boundary. What should change? *Choose one.*
+**60.** At 16:00 a new version goes to production. At 16:10 the first orders show a wrong tax. The repair will take about an hour, and its review another. The version before had no known faults, and it works with the tables as they are now. What should the team do first? *Choose one.*
 
-- **A.** Nothing, because one failure is enough to block the merge anyway
-- **B.** Put the architecture check first, so it always runs before the tests
-- **C.** Run each check as its own job, so that every problem is reported
-- **D.** Mark the test step continue-on-error, so the later checks still run
+- **A.** Write the repair, and deploy it without the review this time
+- **B.** Switch off the tools that write orders until the repair is ready
+- **C.** Go back to the version before, then repair the fault in a pull request
+- **D.** Leave it in place, and correct the wrong orders in the evening
 
 #### Case 8: The wine importer
 
@@ -599,37 +614,37 @@ Which change saves the most? *Choose one.*
 
 #### Single questions
 
-**66.** At 02:00 on 5 December in Karachi (21:00 on 4 December in UTC), a learner creates a new step by copying the previous one, whose Worker config has a `compatibilityDate` from three weeks ago. The bootcamp wants each new step on current runtime behaviour, and the deploy must not be rejected. What should the new step's `compatibilityDate` be? *Choose one.*
+**66.** On Monday a developer repaired a fault in production with a deploy from a laptop, and planned to commit the change later. On Thursday CI deployed another change from `main`, and the fault came back. What should the team change? *Choose one.*
 
-- **A.** The previous step's date, so the copied code keeps the behaviour it was tested on
-- **B.** Today's date in UTC, which here is one day behind the date on the learner's laptop
-- **C.** Today's date as the laptop shows it, since that is the day the learner made the step
-- **D.** No date at all, so that every deploy picks up the newest runtime behaviour available
+- **A.** Let only CI deploy to production, from commits in `main`
+- **B.** Let laptops deploy too, but write each deploy in a shared list
+- **C.** Let CI ask on Thursday whether there are other changes
+- **D.** Let CI deploy `main` to production every night
 
-**67.** A team wants every developer's Claude Code to block `git push --force` on any repository, whatever a prompt says. Where should this live? *Choose one.*
+**67.** A team has a skill that writes a monthly cost report. The reports are good. A colleague says that Claude writes the same report without the skill, from the script in the repository. How can the team find out whether the skill is worth keeping? *Choose one.*
 
-- **A.** In a project settings.json deny rule, committed to each repository
-- **B.** In each developer's user settings, as a deny rule they add themselves
-- **C.** In a pre-push Git hook committed to each repository's .githooks
-- **D.** In a managed setting or hook that denies the command for everyone
+- **A.** Count how often the skill was started in the last three months
+- **B.** Ask the readers of the report how content they are with it
+- **C.** Run ten old requests twice with the skill, and compare the runs
+- **D.** Run ten old requests with the skill and without it, and count the good ones
 
-**68.** A team's agent work went wrong in the last three steps: it deleted a helper and broke two files. Earlier work in the session was good. Which move fits best? *Choose one.*
+**68.** For an hour, Claude Code did good work in one session. In its answers to the last three prompts, it broke a helper and two other files, all with its edit tool. Nothing has been committed today. Which move fits best? *Choose one.*
 
-- **A.** Clear, to start a fresh session in the same folder with the rules file read again
-- **B.** Compact, to replace the history with a summary and carry on from there
-- **C.** Rewind to the point before the bad steps, undoing the file changes after it
-- **D.** Resume yesterday's session, which was saved before any of this work began
+- **A.** Clear, to start with fresh context in the same folder
+- **B.** Compact, to go on from a summary of the session
+- **C.** Rewind, to the point before these three prompts
+- **D.** Resume, to go back to yesterday's saved session
 
-**69.** A developer wants Claude Code to always run `npm run typecheck` after editing a TypeScript file, every time, without relying on it remembering. Which mechanism fits? *Choose one.*
+**69.** A team has made a subagent that reviews changes. Its text says, "Only report. Never change a file." Yesterday it repaired a bug on its own, and the report described code that was no longer there. What should the team change? *Choose one.*
 
-- **A.** A skill for TypeScript edits whose steps end with running the type check
-- **B.** A subagent that reviews each change and runs the type check when done
-- **C.** A hook that runs the type check automatically after each file edit
-- **D.** A CI job that runs the type check on every push to the branch
+- **A.** The text, where the rule should come first and in capital letters
+- **B.** The model, as a stronger one follows its rules better
+- **C.** The tools in its definition, which should only let it read
+- **D.** The folder, so that it works in a worktree of its own
 
-**70.** A server's `.dev.vars` file was added to git by mistake in the first commit. The learner removes it in the second commit. What is the remaining problem? *Choose one.*
+**70.** A server books couriers for its customers. Each customer has an account of its own with the courier, and has to give the server the key of this account once. How should the server get the key? *Choose one.*
 
-- **A.** None, because the second commit removed the file from the repository
-- **B.** The file is still in history, so its secrets must be rotated
-- **C.** The file still deploys, because `cf` reads `.dev.vars` from git history
-- **D.** The removal commit must be reverted and redone, so git tracks the deletion properly
+- **A.** As an input of a tool `connect_courier`, which the model fills in
+- **B.** In a form in the chat, which the tool asks the app to show
+- **C.** In an email to the support team, who store it on the server
+- **D.** On a page of the server, which opens in the user's browser
